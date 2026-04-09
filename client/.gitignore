@@ -1,0 +1,17 @@
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cache/
+.eslintcache
+node_modules/
+dist/
+build/
+coverage/
+.turbo/

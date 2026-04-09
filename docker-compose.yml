@@ -1,0 +1,65 @@
+# Docker Compose для локальной разработки
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: torgbot-db
+    environment:
+      POSTGRES_DB: torgbot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend Server
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: torgbot-backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/torgbot
+      JWT_SECRET: your_secret_key_here
+      TINKOFF_SANDBOX_TOKEN: ${TINKOFF_SANDBOX_TOKEN}
+      CORS_ORIGIN: http://localhost:5173
+      NODE_ENV: development
+    ports:
+      - "5000:5000"
+      - "5001:5001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./server/src:/app/src
+    command: npm run dev
+
+  # Frontend (optional - for production builds)
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: torgbot-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client/src:/app/src
+    environment:
+      VITE_API_URL: http://localhost:5000
+      VITE_WS_URL: ws://localhost:5001
+    command: npm run dev
+
+volumes:
+  postgres_data:
+
+networks:
+  default:
+    name: torgbot-network
