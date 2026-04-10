@@ -3,6 +3,7 @@ import { io } from 'socket.io-client'
 import Dashboard from './components/Dashboard'
 import Navigation from './components/Navigation'
 import NotificationCenter from './components/NotificationCenter'
+import Settings from './components/Settings'
 import './index.css'
 
 const defaultView = 'dashboard'
@@ -125,7 +126,12 @@ function App() {
         />
         
         <div className='flex-1 overflow-auto'>
-          <Dashboard socket={socket} user={user} activeView={activeView} onNavigate={handleNavigate} />
+          {activeView === 'dashboard' && <Dashboard socket={socket} user={user} activeView={activeView} onNavigate={handleNavigate} />}
+          {activeView === 'settings' && <Settings onNavigate={handleNavigate} />}
+          {activeView === 'portfolio' && <div className="p-6"><h2 className="text-2xl font-bold">Портфель</h2><p>В разработке...</p></div>}
+          {activeView === 'bot' && <div className="p-6"><h2 className="text-2xl font-bold">Статус Бота</h2><p>В разработке...</p></div>}
+          {activeView === 'charts' && <div className="p-6"><h2 className="text-2xl font-bold">Графики</h2><p>В разработке...</p></div>}
+          {activeView === 'trades' && <div className="p-6"><h2 className="text-2xl font-bold">Сделки</h2><p>В разработке...</p></div>}
         </div>
       </main>
     </div>

@@ -170,7 +170,7 @@ export default function Dashboard({ socket, user, activeView, onNavigate }) {
 
       {activeView === 'trades' && <TradesSection trades={trades} />}
 
-      {activeView === 'settings' && <SettingsSection onNavigate={onNavigate} />}
+      {activeView === 'settings' && <SettingsSection user={user} />}
     </div>
   )
 }
@@ -256,16 +256,94 @@ function TradesSection({ trades }) {
   )
 }
 
-function SettingsSection({ onNavigate }) {
+function SettingsSection({ user }) {
+  const [tinkoffToken, setTinkoffToken] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    // Загрузка текущего токена (если есть)
+    // Но поскольку токен маскируется, возможно, не загружать
+  }, [])
+
+  const handleSaveToken = async () => {
+    if (!tinkoffToken.trim()) {
+      setMessage('Введите токен')
+      return
+    }
+
+    setLoading(true)
+    setMessage('')
+
+    try {
+      const response = await fetch('/api/auth/me', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ tinkoff_token: tinkoffToken.trim() })
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setMessage('Токен сохранен успешно')
+        setTinkoffToken('')
+      } else {
+        const error = await response.json()
+        setMessage(error.message || 'Ошибка сохранения токена')
+      }
+    } catch (error) {
+      setMessage('Ошибка сети')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className='card space-y-4'>
       <div className='card-header'>⚙️ Настройки</div>
-      <p className='text-gray-400'>
-        Раздел для будущих пользовательских настроек. Пока отсюда можно быстро перейти к ключевым экранам.
-      </p>
-      <div className='flex gap-3'>
-        <button className='btn btn-secondary' onClick={() => onNavigate('dashboard')}>На Dashboard</button>
-        <button className='btn btn-secondary' onClick={() => onNavigate('portfolio')}>Открыть Портфель</button>
+      
+      <div className='space-y-4'>
+        <div>
+          <h3 className='text-lg font-semibold mb-2'>Токен Tinkoff Sandbox</h3>
+          <p className='text-gray-400 text-sm mb-4'>
+            Введите ваш токен для доступа к Tinkoff Invest API в режиме sandbox.
+            Токен можно получить в личном кабинете Tinkoff Invest.
+          </p>
+          
+          <div className='flex gap-3'>
+            <input
+              type='password'
+              value={tinkoffToken}
+              onChange={(e) => setTinkoffToken(e.target.value)}
+              placeholder='t.XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX'
+              className='flex-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded focus:outline-none focus:border-blue-500'
+            />
+            <button
+              onClick={handleSaveToken}
+              disabled={loading}
+              className='btn btn-primary'
+            >
+              {loading ? 'Сохранение...' : 'Сохранить'}
+            </button>
+          </div>
+          
+          {message && (
+            <p className={`mt-2 text-sm ${message.includes('успешно') ? 'text-green-400' : 'text-red-400'}`}>
+              {message}
+            </p>
+          )}
+        </div>
+
+        <div className='border-t border-gray-700 pt-4'>
+          <h3 className='text-lg font-semibold mb-2'>Профиль</h3>
+          <div className='text-sm text-gray-400'>
+            <p>Имя пользователя: {user?.username}</p>
+            <p>Email: {user?.email}</p>
+            <p>Токен настроен: {user?.tinkoff_token ? 'Да' : 'Нет'}</p>
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -110,6 +110,37 @@ router.get('/me', protect, async (req, res) => {
   }
 })
 
+// Обновить профиль пользователя
+router.put('/me', protect, async (req, res) => {
+  try {
+    const { username, email, tinkoff_token } = req.body
+
+    const user = await User.findByPk(req.user.id)
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' })
+    }
+
+    // Обновление полей
+    if (username) user.username = username
+    if (email) user.email = email
+    if (tinkoff_token !== undefined) user.tinkoff_token = tinkoff_token
+
+    await user.save()
+
+    res.json({
+      message: 'Profile updated successfully',
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        tinkoff_token: user.tinkoff_token ? '***' + user.tinkoff_token.slice(-4) : null, // Маскировка токена
+      }
+    })
+  } catch (error) {
+    res.status(500).json({ message: error.message })
+  }
+})
+
 // Выход
 router.post('/logout', protect, (req, res) => {
   // Токен удаляется на клиенте

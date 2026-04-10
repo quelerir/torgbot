@@ -3,8 +3,8 @@ import { config } from '../config/env.js'
 import logger from '../config/logger.js'
 
 class TinkoffService {
-  constructor() {
-    this.token = config.tinkoff.token
+  constructor(token = null) {
+    this.token = token || config.tinkoff.token
     this.apiUrl = config.tinkoff.apiUrl
     this.client = axios.create({
       baseURL: this.apiUrl,
@@ -123,4 +123,4 @@ class TinkoffService {
   }
 }
 
-export default new TinkoffService()
+export default TinkoffService

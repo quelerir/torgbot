@@ -1,7 +1,7 @@
 import express from 'express'
 import { Portfolio, Position } from '../models/index.js'
 import { protect } from '../middleware/auth.js'
-import tinkoffService from '../services/tinkoffService.js'
+import TinkoffService from '../services/tinkoffService.js'
 
 const router = express.Router()
 
@@ -56,6 +56,8 @@ router.post('/update', protect, async (req, res) => {
     if (!user.tinkoff_token) {
       return res.status(400).json({ message: 'Tinkoff token not set' })
     }
+
+    const tinkoffService = new TinkoffService(user.tinkoff_token)
 
     // Получение портфеля из Tinkoff API
     const tinkoffPortfolio = await tinkoffService.getPortfolio(accountId)

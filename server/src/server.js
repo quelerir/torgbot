@@ -16,6 +16,7 @@ import authRoutes from './routes/auth.js'
 import portfolioRoutes from './routes/portfolio.js'
 import tradesRoutes from './routes/trades.js'
 import botRoutes from './routes/bot.js'
+import settingsRoutes from './routes/settings.js'
 
 const app = express()
 
@@ -59,6 +60,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/portfolio', protect, portfolioRoutes)
 app.use('/api/trades', protect, tradesRoutes)
 app.use('/api/bot', protect, botRoutes)
+app.use('/api/settings', protect, settingsRoutes)
 
 // Error handler
 app.use(errorHandler)

@@ -1,8 +1,8 @@
 import { config } from '../config/env.js'
 import logger from '../config/logger.js'
 import { emitToUser } from '../config/ws.js'
-import tinkoffService from './tinkoffService.js'
-import models from '../models/index.js'
+import TinkoffService from './tinkoffService.js'
+import { User } from '../models/index.js'
 import { BotNotification, BotLog, Trade } from '../models/index.js'
 
 class BotService {
@@ -18,6 +18,14 @@ class BotService {
       return false
     }
 
+    // Получение пользователя и его токена
+    const user = await User.findByPk(userId)
+    if (!user || !user.tinkoff_token) {
+      throw new Error('Tinkoff token not configured for user')
+    }
+
+    const tinkoffService = new TinkoffService(user.tinkoff_token)
+
     logger.info(`Starting bot for user ${userId}`)
     this.isRunning = true
 
@@ -28,6 +36,7 @@ class BotService {
         running: true,
         lastTradeTime: Date.now(),
         tradesCount: 0,
+        tinkoffService, // Сохраняем экземпляр сервиса
       })
 
       this.scheduleAnalysis(userId, accountId)
@@ -76,8 +85,14 @@ class BotService {
         return
       }
 
+      const botData = this.userBots.get(userId)
+      if (!botData.running) {
+        clearInterval(botInterval)
+        return
+      }
+
       try {
-        await this.analyzePrices(userId, accountId)
+        await this.analyzePrices(userId, accountId, botData.tinkoffService)
       } catch (error) {
         logger.error(`Error in bot analysis for user ${userId}:`, error)
         this.sendNotification(userId, 'BOT_ERROR', `Ошибка: ${error.message}`, { error: error.toString() })
@@ -85,7 +100,7 @@ class BotService {
     }, config.bot.updateInterval)
   }
 
-  async analyzePrices(userId, accountId) {
+  async analyzePrices(userId, accountId, tinkoffService) {
     try {
       // Получение портфеля
       const portfolio = await tinkoffService.getPortfolio(accountId)
@@ -111,7 +126,7 @@ class BotService {
 
       // Анализ каждой позиции
       for (const position of portfolio?.positions || []) {
-        await this.analyzeTicker(userId, position.figi, position.ticker, accountId)
+        await this.analyzeTicker(userId, position.figi, position.ticker, accountId, tinkoffService)
       }
 
     } catch (error) {
@@ -120,7 +135,7 @@ class BotService {
     }
   }
 
-  async analyzeTicker(userId, figi, ticker, accountId) {
+  async analyzeTicker(userId, figi, ticker, accountId, tinkoffService) {
     try {
       // Получение текущей цены
       const priceData = await tinkoffService.getLastPrice(figi)
@@ -143,7 +158,7 @@ class BotService {
     }
   }
 
-  async executeTrade(userId, accountId, ticker, operation, quantity) {
+  async executeTrade(userId, accountId, ticker, operation, quantity, tinkoffService) {
     try {
       // Поиск инструмента
       const instrument = await tinkoffService.findInstrument(ticker)
